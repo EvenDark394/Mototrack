@@ -5,14 +5,26 @@ import com.mototrack.gestion.exception.DatoInvalidoException;
 import com.mototrack.gestion.model.TipoMantenimiento;
 import java.util.Scanner;
 
+/**
+ * Interfaz de línea de comandos para interactuar con el sistema MotoTrack,
+ * permitiendo gestionar activos, mantenimientos y consultas desde consola.
+ *
+ * @author Daniel Morales
+ */
 public class MenuConsola {
 
     private final Scanner scanner;
 
+    /**
+     * Inicializa el menú de consola con un lector de entrada estándar.
+     */
     public MenuConsola() {
         this.scanner = new Scanner(System.in);
     }
 
+    /**
+     * Inicia el bucle principal del menú en consola hasta que el usuario elija salir.
+     */
     public void iniciar() {
         boolean ejecutando = true;
 
