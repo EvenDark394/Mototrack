@@ -2,7 +2,12 @@ package com.mototrack.gestion.ui;
 
 import com.mototrack.gestion.exception.ActivoNoEncontradoException;
 import com.mototrack.gestion.exception.DatoInvalidoException;
+import com.mototrack.gestion.model.Activo;
 import com.mototrack.gestion.model.TipoMantenimiento;
+import com.mototrack.gestion.service.ActivoService;
+import com.mototrack.gestion.service.MantenimientoService;
+
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -14,12 +19,27 @@ import java.util.Scanner;
 public class MenuConsola {
 
     private final Scanner scanner;
+    private final ActivoService activoService;
+    private final MantenimientoService mantenimientoService;
 
     /**
-     * Inicializa el menú de consola con un lector de entrada estándar.
+     * Inicializa el menú de consola con los servicios de negocio del sistema.
+     *
+     * @param activoService servicio para gestionar activos
+     * @param mantenimientoService servicio para gestionar mantenimientos
+     * @throws DatoInvalidoException si alguno de los servicios es nulo
      */
-    public MenuConsola() {
+    public MenuConsola(ActivoService activoService, MantenimientoService mantenimientoService)
+            throws DatoInvalidoException {
+        if (activoService == null) {
+            throw new DatoInvalidoException("El servicio de activos no puede ser nulo.");
+        }
+        if (mantenimientoService == null) {
+            throw new DatoInvalidoException("El servicio de mantenimientos no puede ser nulo.");
+        }
         this.scanner = new Scanner(System.in);
+        this.activoService = activoService;
+        this.mantenimientoService = mantenimientoService;
     }
 
     /**
@@ -65,34 +85,62 @@ public class MenuConsola {
 
     private void registrarActivo() throws DatoInvalidoException {
         System.out.println("--- Registro de Activo ---");
+        System.out.println("Tipo de activo: 1) VEHICULO  2) MAQUINARIA");
+        int tipo = leerEntero("Elige una opcion: ");
+
         String codigo = leerTexto("Codigo: ");
         String marca = leerTexto("Marca: ");
         String modelo = leerTexto("Modelo: ");
 
-        System.out.println("Datos capturados para [" + codigo + "] - " + marca + " " + modelo);
-        System.out.println("(Pendiente conectar con la capa de servicio)");
+        if (tipo == 1) {
+            double kmActual = leerDecimal("Kilometraje actual: ");
+            double intervaloKm = leerDecimal("Intervalo de km: ");
+            Activo creado = activoService.registrarVehiculo(codigo, marca, modelo, kmActual, intervaloKm);
+            System.out.println("Vehiculo registrado: " + creado);
+        } else if (tipo == 2) {
+            double horasActuales = leerDecimal("Horas de operacion actuales: ");
+            double intervaloHoras = leerDecimal("Intervalo de horas: ");
+            Activo creado = activoService.registrarMaquinaria(codigo, marca, modelo, horasActuales, intervaloHoras);
+            System.out.println("Maquinaria registrada: " + creado);
+        } else {
+            throw new DatoInvalidoException("Debes elegir 1 para VEHICULO o 2 para MAQUINARIA.");
+        }
     }
 
     private void registrarMantenimiento() throws DatoInvalidoException, ActivoNoEncontradoException {
         System.out.println("--- Registro de Mantenimiento ---");
         String codigo = leerTexto("Codigo del activo: ");
+        String fecha = leerTexto("Fecha (ej. 2027-1-01): ");
         TipoMantenimiento tipo = leerTipoMantenimiento();
         String descripcion = leerTexto("Descripcion del servicio: ");
         double costo = leerDecimal("Costo: ");
 
-        System.out.println("Mantenimiento preparado para [" + codigo + "] (" + tipo + ", costo: " + costo + ")");
-        System.out.println("Detalle: " + descripcion);
-        System.out.println("(Pendiente conectar con la capa de servicio)");
+        var registrado = mantenimientoService.registrarMantenimiento(codigo, fecha, tipo, descripcion, costo);
+        System.out.println("Mantenimiento registrado: " + registrado);
     }
 
     private void listarActivos() {
         System.out.println("--- Listado de Activos ---");
-        System.out.println("(Pendiente conectar con la capa de servicio)");
+        List<Activo> activos = activoService.listarActivos();
+        if (activos.isEmpty()) {
+            System.out.println("No hay activos registrados.");
+            return;
+        }
+        for (Activo activo : activos) {
+            System.out.println(activo);
+        }
     }
 
     private void consultarAlertas() {
         System.out.println("--- Alertas de Mantenimiento ---");
-        System.out.println("(Pendiente conectar con la capa de servicio)");
+        List<Activo> alertas = activoService.consultarAlertas();
+        if (alertas.isEmpty()) {
+            System.out.println("No hay activos en alerta.");
+            return;
+        }
+        for (Activo alerta : alertas) {
+            System.out.println(alerta);
+        }
     }
 
     private TipoMantenimiento leerTipoMantenimiento() throws DatoInvalidoException {
